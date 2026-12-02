@@ -98,7 +98,11 @@ fn main() {
         .subcommand(Command::new("delete").about("Deleting your task").arg(
             arg!(<TASKID> "task number from your `list`").value_parser(value_parser!(u32)), // validate the args of the user, it's built-in so why not we used
         ))
-        .subcommand(Command::new("list").about("Show the user a list of their task"))
+        .subcommand(
+            Command::new("list")
+                .about("Show the user a list of their task")
+                .visible_alias("ls"),
+        )
         .get_matches();
 
     match matches.subcommand() {
@@ -126,7 +130,7 @@ fn main() {
         }
 
         #[warn(unused_variables)]
-        Some(("list", sub_matches)) => {
+        Some(("list", _sub_matches)) => {
             list_task();
         }
 
