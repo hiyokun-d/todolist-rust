@@ -26,6 +26,36 @@ fn next_id() -> io::Result<u32> {
     Ok(max.map_or(1, |f| f + 1))
 }
 
+fn write_task(tasks: &[String]) -> io::Result<()> {
+    let mut out = tasks.join("\n");
+    if !out.is_empty() {
+        out.push('\n');
+    }
+
+    fs::write(FILE, out)?;
+    Ok(())
+}
+
+fn set_done(task_id: u32, done: bool) -> io::Result<String> {
+    let mut tasks = read_task()?;
+    let Some(line) = tasks
+        .iter_mut()
+        .find(|line| parse_id(line) == Some(task_id))
+    else {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("no task with ID {task_id}"),
+        ));
+    };
+
+    let mark = if done { 'x' } else { ' ' };
+    *line = format!("- [{mark}] {}", &line[6..]);
+    let updated = line.clone();
+
+    write_task(&tasks)?;
+    Ok(updated)
+}
+
 fn read_task() -> io::Result<Vec<String>> {
     match fs::read_to_string(FILE) {
         Ok(content) => Ok(content
@@ -38,7 +68,20 @@ fn read_task() -> io::Result<Vec<String>> {
     }
 }
 
+fn renumber(tasks: &mut [String]) {
+    for (i, line) in tasks.iter_mut().enumerate() {
+        let Some((prefix, rest)) = line.split_at_checked(6) else {
+            continue;
+        };
+        let Some((_old_id, text)) = rest.split_once(' ') else {
+            continue;
+        };
+        *line = format!("{prefix}{} {text}", i + 1);
+    }
+}
+
 fn list_task() {
+    println!("Your current task");
     match read_task() {
         Ok(tasks) if tasks.is_empty() => println!(
             "No task yet buddy, add one with `add` command or see the other command with `help`"
@@ -46,7 +89,6 @@ fn list_task() {
         Ok(tasks) => {
             for line in &tasks {
                 let shown = line.strip_prefix("- ").unwrap_or(line);
-                println!("Here your whole task");
                 println!("{shown}")
             }
         }
@@ -62,7 +104,8 @@ fn add_task(task: &str) -> io::Result<()> {
     let id = next_id()?;
     let mut file = OpenOptions::new().create(true).append(true).open(FILE)?;
     writeln!(file, "- [ ] {id} - {task}")?;
-    println!("adding to your `list` [{id}] - {task}");
+    // println!("adding to your `list` [{id}] - {task}");
+    list_task();
     Ok(())
 }
 
@@ -76,14 +119,19 @@ fn delete_task(task_id: u32) -> io::Result<String> {
         ));
     };
 
+    list_task();
+
     let removed = task.remove(index);
-    let mut out = task.join("\n");
 
-    if !out.is_empty() {
-        out.push('\n');
+    // rewriting the task file here
+    renumber(&mut task);
+    match write_task(&task) {
+        Ok(()) => (),
+        Err(e) => {
+            eprintln!("Error: {e}");
+            std::process::exit(1);
+        }
     }
-
-    fs::write(FILE, out)?;
     Ok(removed)
 }
 
@@ -103,6 +151,16 @@ fn main() {
                 .about("Show the user a list of their task")
                 .visible_alias("ls"),
         )
+        .subcommand(
+            Command::new("mark")
+                .about("mark a task as done or undone")
+                .arg(arg!(<TASKID> "task ID from `list`").value_parser(value_parser!(u32)))
+                .arg(
+                    arg!([STATE] "done or undone")
+                        .value_parser(["done", "undone"])
+                        .default_value("done"),
+                ),
+        )
         .get_matches();
 
     match matches.subcommand() {
@@ -110,7 +168,7 @@ fn main() {
             let task = sub_matches.get_one::<String>("TASK").expect("required");
             // add_task(task);
             match add_task(task) {
-                Ok(()) => println!("adding your task into the list"),
+                Ok(()) => println!("adding {task} your task into the list"),
                 Err(e) => {
                     eprint!("Error: {e}");
                     std::process::exit(1);
@@ -122,6 +180,22 @@ fn main() {
             let task = *sub_matches.get_one::<u32>("TASKID").expect("required");
             match delete_task(task) {
                 Ok(removed) => println!("removed: {removed}"),
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+
+        Some(("mark", sub_matches)) => {
+            let task_id = *sub_matches.get_one::<u32>("TASKID").expect("required");
+            let state = sub_matches.get_one::<String>("STATE").expect("has default");
+            let done = state == "done";
+            match set_done(task_id, done) {
+                Ok(line) => {
+                    println!("marked {state}: {line}");
+                    list_task();
+                }
                 Err(e) => {
                     eprintln!("error: {e}");
                     std::process::exit(1);
