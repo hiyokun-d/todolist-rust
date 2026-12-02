@@ -1,4 +1,5 @@
 mod add;
+mod crab;
 mod delete;
 mod list;
 mod mark;
@@ -23,6 +24,7 @@ pub fn dispatch(list: &mut TodoList, matches: &ArgMatches) -> Result<()> {
             mark::run(list, id, state == "done")
         }
         Some(("list", _)) => list::run(list),
+        Some(("crab", m)) => crab::run(m.get_flag("forever")),
         _ => unreachable!("clap requires a subcommand"),
     }
 }

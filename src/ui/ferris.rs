@@ -288,45 +288,48 @@ impl Pose {
         cv
     }
 
-    /// 256-color palette index for a pixel, or `None` if transparent.
-    fn color(&self, px: char) -> Option<u8> {
-        Some(match px {
-            'o' => 208, // Rust orange shell
-            's' => 214, // golden spikes
-            'd' => 166, // darker belly + legs
-            'r' => 202, // red-orange claws
-            'w' => 231, // eye white
-            'k' => 16,  // pupils, mouth
-            'p' => 211, // pink tongue
-            'a' => self.accent_color,
-            'y' => 221,
-            'g' => 114,
-            'c' => 117,
-            'm' => 213,
-            _ => return None,
-        })
-    }
-
     /// Renders the sprite as `H / 2` lines of half-block characters.
     fn render(&self) -> Vec<String> {
-        let cv = self.canvas();
-        let color = style::enabled();
-        (0..H)
-            .step_by(2)
-            .map(|r| {
-                (0..W)
-                    .map(|c| {
-                        let (top, bot) = (cv.0[r][c], cv.0[r + 1][c]);
-                        if color {
-                            cell(self.color(top), self.color(bot))
-                        } else {
-                            mono_cell(top, bot)
-                        }
-                    })
-                    .collect()
-            })
-            .collect()
+        render_canvas(&self.canvas(), self.accent_color)
     }
+}
+
+/// 256-color palette index for a pixel, or `None` if transparent.
+fn pixel_color(px: char, accent: u8) -> Option<u8> {
+    Some(match px {
+        'o' => 208, // Rust orange shell
+        's' => 214, // golden spikes
+        'd' => 166, // darker belly + legs
+        'r' => 202, // red-orange claws
+        'w' => 231, // eye white
+        'k' => 16,  // pupils, mouth
+        'p' => 211, // pink tongue
+        'a' => accent,
+        'y' => 221,
+        'g' => 114,
+        'c' => 117,
+        'm' => 213,
+        _ => return None,
+    })
+}
+
+fn render_canvas(cv: &Canvas, accent: u8) -> Vec<String> {
+    let color = style::enabled();
+    (0..H)
+        .step_by(2)
+        .map(|r| {
+            (0..W)
+                .map(|c| {
+                    let (top, bot) = (cv.0[r][c], cv.0[r + 1][c]);
+                    if color {
+                        cell(pixel_color(top, accent), pixel_color(bot, accent))
+                    } else {
+                        mono_cell(top, bot)
+                    }
+                })
+                .collect()
+        })
+        .collect()
 }
 
 /// One terminal cell showing two stacked pixels.
@@ -350,6 +353,75 @@ fn mono_cell(top: char, bot: char) -> String {
         (true, true) => "█",
     }
     .into()
+}
+
+// --- dancing -------------------------------------------------------------
+
+/// Leg rows for the "other foot" dance step (rows 11..=13 of the sprite).
+const LEGS_STEP: [&str; 3] = [
+    "......d..d..d..d..d..d......",
+    "......d..d..d..d..d..d......",
+    ".....d..d..........d..d.....",
+];
+
+/// The 4-beat dance loop: (left claw, right claw, sidestep in columns).
+const DANCE_MOVES: [(Claw, Claw, usize); 4] = [
+    (CLAW_UP, CLAW_UP, 0),
+    (CLAW_UP, CLAW_REST, 2),
+    (CLAW_REST, CLAW_REST, 4),
+    (CLAW_REST, CLAW_UP, 2),
+];
+
+const CONFETTI: [char; 4] = ['y', 'g', 'c', 'm'];
+const NOTE_COLORS: [u8; 5] = [208, 221, 114, 117, 213];
+
+/// One frame of Ferris's dance, with a caption line underneath.
+/// Every frame has the same number of lines so it can be redrawn in place.
+pub fn dance_frame(beat: usize) -> Vec<String> {
+    let (left_claw, right_claw, shift) = DANCE_MOVES[beat % DANCE_MOVES.len()];
+    let blink = beat % 8 == 6;
+    let pose = Pose {
+        left_eye: if blink { EYE_CLOSED } else { EYE_HAPPY },
+        right_eye: if blink { EYE_CLOSED } else { EYE_HAPPY },
+        mouth: if beat % 2 == 0 { MOUTH_CHEER } else { MOUTH_SMILE },
+        left_claw,
+        right_claw,
+        accents: &[],
+        accent_color: 221,
+        quips: &[],
+    };
+
+    let mut cv = pose.canvas();
+    if beat % 2 == 1 {
+        for (i, row) in LEGS_STEP.iter().enumerate() {
+            cv.0[11 + i] = Canvas::from_rows(&BODY).0[0];
+            cv.stamp(11 + i, 0, &[row]);
+        }
+    }
+    // fresh confetti every beat, only in empty space so it never covers Ferris
+    for _ in 0..7 {
+        let (r, c) = (rand::random_range(0..4), rand::random_range(0..W));
+        if cv.0[r][c] == '.' {
+            cv.0[r][c] = CONFETTI[rand::random_range(0..CONFETTI.len())];
+        }
+    }
+
+    let mut lines: Vec<String> = render_canvas(&cv, pose.accent_color)
+        .into_iter()
+        .map(|l| format!("  {}{l}", spaces(shift)))
+        .collect();
+
+    let note = if beat % 2 == 0 { "♪" } else { "♫" };
+    let color = NOTE_COLORS[beat % NOTE_COLORS.len()];
+    let caption = format!("{note} hehehehe crab {note}");
+    let pad = 2 + 2 + (W - width(&caption)) / 2;
+    lines.push(String::new());
+    lines.push(format!(
+        "{}{}",
+        spaces(pad),
+        paint(&caption, &format!("1;38;5;{color}"))
+    ));
+    lines
 }
 
 /// Ferris with a speech bubble: a bold headline plus a random quip.
@@ -438,6 +510,14 @@ mod tests {
             let fwd: String = row.iter().collect();
             let rev: String = row.iter().rev().collect();
             assert_eq!(fwd, rev);
+        }
+    }
+
+    #[test]
+    fn dance_frames_are_all_the_same_height() {
+        let h = dance_frame(0).len();
+        for beat in 0..16 {
+            assert_eq!(dance_frame(beat).len(), h);
         }
     }
 

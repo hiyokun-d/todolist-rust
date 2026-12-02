@@ -3,7 +3,7 @@ mod panel;
 pub mod style;
 mod text;
 
-pub use ferris::{Mood, say};
+pub use ferris::{Mood, dance_frame, say};
 pub use panel::task_panel;
 
 /// The little signature shown under every screen.

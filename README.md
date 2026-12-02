@@ -3,21 +3,9 @@
 A tiny command-line TODO list, supervised by **Ferris the crab**, Rust's
 unofficial mascot, drawn as colorful pixel art.
 
-```
-     ▄█▄                ▄█▄
-      ▀   ▄█▄▄█▄▄█▄▄█▄   ▀
-   ▄▀▀▄ ▄██████████████▄ ▄▀▀▄   ╭────────────────────────────────────────────╮
-   ▀██▀▄███▀▄▀████▀▄▀███▄▀██▀  ◀┤ Added #1: write the README                 │
-     ▀▀▀██████▄▀▀▄██████▀▀▀     │ Pushed onto the Vec. Compiles on the first │
-        ▄▀▀█▀▀█▀▀█▀▀█▀▀▄        │ try!                                       │
-      ▄▀ ▄▀  ▀    ▀  ▀▄ ▀▄      ╰────────────────────────────────────────────╯
-
-  ╭─ TODO ─────────────────────────── 1/2 ─╮
-  │ 1  ✔  write the README                 │
-  │ 2  ○  pet the crab                     │
-  ╰────────────────────────────────────────╯
-  ██████████████░░░░░░░░░░░░░░  50% · 1 left
-```
+<p align="center">
+  <img src="assets/demo.gif" alt="Ferris the pixel crab reacting to TODO commands" width="800">
+</p>
 
 > hehehehe crab 🦀
 
@@ -36,6 +24,10 @@ unofficial mascot, drawn as colorful pixel art.
 
 ## Ferris's moods
 
+<p align="center">
+  <img src="assets/moods.png" alt="Ferris happy, snipping, panicking and celebrating" width="800">
+</p>
+
 | What happened          | Ferris                                            |
 | ---------------------- | ------------------------------------------------- |
 | List is empty          | 😴 Napping, with little z-bubbles                 |
@@ -46,6 +38,7 @@ unofficial mascot, drawn as colorful pixel art.
 | `delete`               | ✂️ Angry `> <` eyes, claws shut, snip sparks       |
 | `mark … undone`        | 🤷 Shrugs, with a pixel `?`                        |
 | Something went wrong   | 😱 Wide eyes, claws up, `!!`                      |
+| `crab`                 | 🕺 Dances: sidesteps, claw pumps, confetti        |
 
 ## Install
 
@@ -57,8 +50,15 @@ cd todolist-rust
 cargo install --path .
 ```
 
-That puts `todolist-rust` in `~/.cargo/bin`. Or run it straight from the
-project folder with `cargo run -- <command>`.
+That puts `todolist-rust` in `~/.cargo/bin`. If your shell says
+"command not found", add that folder to your `PATH`:
+
+```sh
+echo 'export PATH="$HOME/.cargo/bin:$PATH"' >> ~/.zshrc && source ~/.zshrc
+```
+
+Or skip installing and run it straight from the project folder with
+`cargo run -- <command>`.
 
 ## Usage
 
@@ -68,6 +68,8 @@ todolist-rust list               # show tasks (alias: ls)
 todolist-rust mark 1             # mark task 1 as done
 todolist-rust mark 1 undone      # reopen task 1
 todolist-rust delete 1           # delete task 1 (alias: rm)
+todolist-rust crab               # hehehe crab: watch Ferris dance
+todolist-rust crab --forever     # ...until you press Ctrl+C
 todolist-rust --help             # see everything
 ```
 

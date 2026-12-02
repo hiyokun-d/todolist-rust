@@ -37,6 +37,11 @@ pub fn build() -> Command {
                 .visible_alias("ls"),
         )
         .subcommand(
+            Command::new("crab")
+                .about("hehehe crab: watch Ferris dance")
+                .arg(arg!(-f --forever "Keep dancing until you press Ctrl+C")),
+        )
+        .subcommand(
             Command::new("mark")
                 .about("Mark a task as done or undone")
                 .arg(arg!(<TASKID> "Task number from `list`").value_parser(value_parser!(u32)))
