@@ -9,7 +9,6 @@
 use std::fs::{self, OpenOptions};
 use std::io::{self, Write};
 
-use clap::error::ErrorKind::Format;
 use clap::{Command, arg, command, value_parser};
 
 const FILE: &str = "TODO.md";
@@ -39,6 +38,26 @@ fn read_task() -> io::Result<Vec<String>> {
     }
 }
 
+fn list_task() {
+    match read_task() {
+        Ok(tasks) if tasks.is_empty() => println!(
+            "No task yet buddy, add one with `add` command or see the other command with `help`"
+        ),
+        Ok(tasks) => {
+            for line in &tasks {
+                let shown = line.strip_prefix("- ").unwrap_or(line);
+                println!("Here your whole task");
+                println!("{shown}")
+            }
+        }
+
+        Err(e) => {
+            eprint!("Error {e}");
+            std::process::exit(1);
+        }
+    }
+}
+
 fn add_task(task: &str) -> io::Result<()> {
     let id = next_id()?;
     let mut file = OpenOptions::new().create(true).append(true).open(FILE)?;
@@ -60,8 +79,6 @@ fn delete_task(task_id: u32) -> io::Result<String> {
     let removed = task.remove(index);
     let mut out = task.join("\n");
 
-    println!("Removing task from your list {task_id} - {}", task[index]);
-
     if !out.is_empty() {
         out.push('\n');
     }
@@ -81,17 +98,36 @@ fn main() {
         .subcommand(Command::new("delete").about("Deleting your task").arg(
             arg!(<TASKID> "task number from your `list`").value_parser(value_parser!(u32)), // validate the args of the user, it's built-in so why not we used
         ))
+        .subcommand(Command::new("list").about("Show the user a list of their task"))
         .get_matches();
 
     match matches.subcommand() {
         Some(("add", sub_matches)) => {
             let task = sub_matches.get_one::<String>("TASK").expect("required");
-            add_task(task);
+            // add_task(task);
+            match add_task(task) {
+                Ok(()) => println!("adding your task into the list"),
+                Err(e) => {
+                    eprint!("Error: {e}");
+                    std::process::exit(1);
+                }
+            }
         }
 
         Some(("delete", sub_matches)) => {
             let task = *sub_matches.get_one::<u32>("TASKID").expect("required");
-            delete_task(task);
+            match delete_task(task) {
+                Ok(removed) => println!("removed: {removed}"),
+                Err(e) => {
+                    eprintln!("error: {e}");
+                    std::process::exit(1);
+                }
+            }
+        }
+
+        #[warn(unused_variables)]
+        Some(("list", sub_matches)) => {
+            list_task();
         }
 
         _ => unreachable!(),
