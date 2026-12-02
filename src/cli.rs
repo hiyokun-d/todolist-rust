@@ -17,6 +17,7 @@ pub fn build() -> Command {
     command!()
         .about("🦀 A tiny TODO list, supervised by Ferris the crab")
         .styles(styles())
+        .after_help("made with ❤️ by hiyo")
         .subcommand_required(true)
         .arg_required_else_help(true)
         .subcommand(

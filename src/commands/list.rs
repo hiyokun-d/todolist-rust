@@ -24,5 +24,5 @@ pub fn show_panel(list: &TodoList) {
     if !list.tasks().is_empty() {
         print!("\n{}", ui::task_panel(list.tasks()));
     }
-    println!();
+    println!("\n{}\n", ui::watermark());
 }
