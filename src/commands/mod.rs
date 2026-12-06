@@ -25,6 +25,6 @@ pub fn dispatch(list: &mut TodoList, matches: &ArgMatches) -> Result<()> {
         }
         Some(("list", _)) => list::run(list),
         Some(("crab", m)) => crab::run(m.get_flag("forever")),
-        _ => unreachable!("clap requires a subcommand"),
+        _ => unreachable!("main only dispatches when a subcommand is given"),
     }
 }
