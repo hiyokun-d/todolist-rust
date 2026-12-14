@@ -56,14 +56,21 @@ impl TodoList {
         Ok(self.tasks[index].clone())
     }
 
-    fn index_of(&self, id: u32) -> Result<usize> {
+    pub fn toggle(&mut self, id: u32) -> Result<Task> {
+        let index = self.index_of(id)?;
+        self.tasks[index].done = !self.tasks[index].done;
+        self.save()?;
+        Ok(self.tasks[index].clone())
+    }
+
+    pub fn index_of(&self, id: u32) -> Result<usize> {
         self.tasks
             .iter()
             .position(|t| t.id == id)
             .ok_or(TodoError::NotFound(id))
     }
 
-    fn save(&self) -> Result<()> {
+    pub fn save(&self) -> Result<()> {
         Ok(self.store.save(&self.tasks)?)
     }
 }

@@ -7,7 +7,7 @@ mod ui;
 use todo::{Store, TodoList};
 use ui::Mood;
 
-const FILE: &str = "TODO.md";
+pub const FILE: &str = "TODO.md";
 
 fn main() {
     let matches = cli::build().get_matches();
